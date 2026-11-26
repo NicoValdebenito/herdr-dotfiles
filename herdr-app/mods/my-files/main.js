@@ -1,7 +1,7 @@
-// A lazy file browser for the focused pane's folder, with bounded read-only previews.
+// A lazy file browser for the focused pane's folder; local files open in an editor (cmd-s saves).
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState, TextView } from "gpui-base";
-import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, shared, setShared, checking } from "herdr";
+import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, shared, setShared, checking, nextCommand, writeTextFile, notify } from "herdr";
 const isMd = (p) => /\.(md|markdown|mdx)$/i.test(p ?? "");
 
 function location() {
@@ -48,6 +48,16 @@ export default class Files extends View {
     if (!checking() && Array.isArray(panels) && !panels.includes("files")) setShared("workspace.panels", ["files", ...panels]);
     this.refresh(cx);
     cx.timer.every(10000, cx => this.refresh(cx));
+    cx.spawn(async cx => { for (;;) { if (await nextCommand() === "save") { await this.save(); cx.notify(); } } });
+  }
+
+  // Writes only if the file on disk still holds what was read (writeTextFile rejects otherwise).
+  async save() {
+    if (!this.code || this.orig == null) return;
+    const text = this.code.value(), name = this.file.split("/").pop();
+    if (text === this.orig) return;
+    try { await writeTextFile(this.abs, text, this.orig); this.orig = text; if (this.text != null) this.text = text; notify({ title: `Guardado ${name}`, level: "success" }); }
+    catch (e) { notify({ title: `No se pudo guardar ${name}`, body: String(e?.message ?? e), level: "error" }); }
   }
 
   watch(root, cx) {
@@ -138,7 +148,7 @@ export default class Files extends View {
   }
 
   show(path, cx) {
-    this.code?.release(); this.code = null; this.file = path; this.fileError = null; this.text = null; this.raw = false;
+    this.code?.release(); this.code = null; this.file = path; this.fileError = null; this.text = null; this.raw = false; this.orig = null;
     if (!path || !cx) return;
     const context = this.context, root = this.root, on = this.on;
     cx.spawn(async cx => {
@@ -149,7 +159,10 @@ export default class Files extends View {
         if (text.includes("\0")) { this.fileError = "Binary file · no text preview"; return; }
         if (isMd(path) || /^readme$/i.test(path.split("/").pop())) this.text = text.slice(0, 400000);
         const t = theme(), ext = path.includes(".") ? path.split(".").pop() : "txt";
-        this.code = EditorState.new({ language: LANG[ext] ?? ext, readonly: true,
+        // Editable only for local files read whole; remote or truncated stay read-only.
+        const editable = !on && text.length <= 400000;
+        if (editable) { this.orig = text; this.abs = `${root}/${path}`; }
+        this.code = EditorState.new({ language: LANG[ext] ?? ext, readonly: !editable,
           value: text.length > 400000 ? text.slice(0, 400000) + "\n… (file truncated)" : text,
           syntax: { keyword: t.ansi5, string: t.ansi2, comment: t.dim, function: t.ansi4, type: t.ansi3, number: t.ansi1, constant: t.ansi6 } });
       } catch { if (this.file === path && this.current(context)) this.fileError = "Cannot preview this file (binary, too large, or unreadable)"; }
@@ -183,7 +196,9 @@ export default class Files extends View {
         .child(div().font_semibold().child("Files"))
         .child(div().flex_1().min_w(0).truncate().text_right().text_size(12).text_color(t.dim).child(this.file ?? this.root?.split(/[\\/]/).pop() ?? ""))
         .when(this.text !== null && this.text !== undefined, el => el.child(div().id("files-raw").px(6).py(2).rounded(5).cursor_pointer().text_size(11)
-          .text_color(t.muted).hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.raw = !this.raw; cx.notify(); }).child(this.raw ? "Leer" : "Código"))))
+          .text_color(t.muted).hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.raw = !this.raw; cx.notify(); }).child(this.raw ? "Leer" : "Código")))
+        .when(this.orig != null && (this.text == null || this.raw), el => el.child(div().id("files-save").px(6).py(2).rounded(5).cursor_pointer().text_size(11)
+          .text_color(t.muted).hover(s => s.bg(t.hover)).on_click((_e, cx) => { cx.spawn(async cx => { await this.save(); cx.notify(); }); }).child("Guardar ⌘S"))))
       .when(!this.file, el => el.child(v_flex().id("files-tree").flex_1().min_h(0).overflow_y_scrollbar().p(6).children(this.rows("", 0, [], t))
         .when(Boolean(this.error) || !this.entries.get("")?.length, el => el.child(div().p(8).text_size(12).text_color(t.dim).child(this.error || (this.loading ? "Loading files…" : this.root ? "No files" : "No folder"))))
         .when(this.limited, el => el.child(div().p(8).text_size(11).text_color(t.dim).child("File list limited to 500 entries per folder and 5,000 total")))))
