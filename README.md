@@ -24,9 +24,9 @@ The repo mirrors Herdr's config folder in `herdr-app/` and the skills store in `
 
 ## Qué hay
 
-- `layouts/my-main.json`: el layout `main` de Herdr con SkillsGate, y la barra lateral reemplazada por el Inbox de Herdr T3 (lista de espacios con búsqueda y filtros).
+- `layouts/my-main.json`: el layout `main` de Herdr con SkillsGate, y la barra lateral (espacios arriba, agentes abajo) con los mods de [Herdr T3](https://github.com/JinJieBeWater/herdr-t3) (Apache-2.0).
 - `mods/my-files`: copia del mod Files de Herdr, con cambio propio: los archivos locales se abren en un editor y se guardan con `cmd-s` o el botón "Guardar".
-- `mods/t3-inbox`, `t3-menu`, `t3-new-menu`, `t3-tabs`: lo mínimo de [Herdr T3](https://github.com/JinJieBeWater/herdr-t3) (Apache-2.0) para el Inbox: su menú de clic derecho, el menú de nuevo espacio, y `t3-tabs` como nodo flotante oculto (`part: keys`) que atiende los comandos del menú (fijar, posponer, nueva pestaña).
+- `mods/t3-spaces`, `t3-agents`: las listas de espacios y agentes con la estética de T3. `t3-menu`, `t3-new-menu` y `t3-inbox` dan sus menús y diálogos (clic derecho, nuevo espacio, posponer); `t3-tabs` va como nodo flotante oculto (`part: keys`) que atiende los comandos de esos menús (fijar, posponer, nueva pestaña).
 - `mods/skillsgate`: [SkillsGate](https://github.com/skillsgate/skillsgate/tree/main/herdr/skillsgate) (solo macOS y Linux).
 - `agents/skills`: mis skills compartidas.
 
