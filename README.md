@@ -24,9 +24,9 @@ The repo mirrors Herdr's config folder in `herdr-app/` and the skills store in `
 
 ## Qué hay
 
-- `layouts/my-main.json`: el layout `main` de Herdr con SkillsGate, y la barra lateral (espacios arriba, agentes abajo) con los mods de [Herdr T3](https://github.com/JinJieBeWater/herdr-t3) (Apache-2.0).
+- `layouts/my-main.json`: el layout `main` de Herdr con SkillsGate, y la barra lateral (Inbox arriba, agentes abajo) con los mods de [Herdr T3](https://github.com/JinJieBeWater/herdr-t3) (Apache-2.0).
 - `mods/my-files`: copia del mod Files de Herdr, con cambio propio: los archivos locales se abren en un editor y se guardan con `cmd-s` o el botón "Guardar".
-- `mods/t3-spaces`, `t3-agents`: las listas de espacios y agentes con la estética de T3. `t3-menu`, `t3-new-menu` y `t3-inbox` dan sus menús y diálogos (clic derecho, nuevo espacio, posponer); `t3-tabs` va como nodo flotante oculto (`part: keys`) que atiende los comandos de esos menús (fijar, posponer, nueva pestaña).
+- `mods/t3-inbox` (arriba) y `t3-agents` (abajo): las tarjetas del Inbox y la lista de agentes de T3. Cambio propio en `t3-inbox` (`row-model.js`): orden fijo por espacio como Herdr normal y sin la sección Working, así una tarjeta no se mueve cuando su agente empieza (sus checks `check-inbox.cjs` de Working ya no aplican). `t3-menu` y `t3-new-menu` dan sus menús (clic derecho, nuevo espacio, posponer); `t3-tabs` va como nodo flotante oculto (`part: keys`) que atiende los comandos de esos menús (fijar, posponer, nueva pestaña).
 - `mods/skillsgate`: [SkillsGate](https://github.com/skillsgate/skillsgate/tree/main/herdr/skillsgate) (solo macOS y Linux).
 - `agents/skills`: mis skills compartidas.
 

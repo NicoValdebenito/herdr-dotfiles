@@ -33,9 +33,10 @@
               },
               "min": 90,
               "content": {
-                "mod": "t3-spaces",
+                "mod": "t3-inbox",
                 "props": {
-                  "newMenu": "t3-new-menu"
+                  "newMenu": "t3-new-menu",
+                  "menu": "t3-menu"
                 }
               }
             },
