@@ -54,7 +54,8 @@
     "ctrl-alt-x": "overlay.close"
   },
   "mod:my-files": {
-    "cmd-s": "my-files.save"
+    "cmd-s": "my-files.save",
+    "alt-z": "my-files.wrap"
   },
   "mod:t3-agents": {
     "cmd-w": "overlay.close",

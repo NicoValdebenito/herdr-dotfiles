@@ -48,8 +48,10 @@ export default class Files extends View {
     if (!checking() && Array.isArray(panels) && !panels.includes("files")) setShared("workspace.panels", ["files", ...panels]);
     this.refresh(cx);
     cx.timer.every(10000, cx => this.refresh(cx));
-    cx.spawn(async cx => { for (;;) { if (await nextCommand() === "save") { await this.save(); cx.notify(); } } });
+    cx.spawn(async cx => { for (;;) { const c = await nextCommand(); if (c === "save") { await this.save(); cx.notify(); } if (c === "wrap") { this.toggleWrap(); cx.notify(); } } });
   }
+
+  toggleWrap() { const w = !shared("my-files.wrap"); setShared("my-files.wrap", w); this.code?.set_soft_wrap(w); }
 
   // Writes only if the file on disk still holds what was read (writeTextFile rejects otherwise).
   async save() {
@@ -162,7 +164,7 @@ export default class Files extends View {
         // Editable only for local files read whole; remote or truncated stay read-only.
         const editable = !on && text.length <= 400000;
         if (editable) { this.orig = text; this.abs = `${root}/${path}`; }
-        this.code = EditorState.new({ language: LANG[ext] ?? ext, readonly: !editable,
+        this.code = EditorState.new({ language: LANG[ext] ?? ext, readonly: !editable, soft_wrap: Boolean(shared("my-files.wrap")),
           value: text.length > 400000 ? text.slice(0, 400000) + "\n… (file truncated)" : text,
           syntax: { keyword: t.ansi5, string: t.ansi2, comment: t.dim, function: t.ansi4, type: t.ansi3, number: t.ansi1, constant: t.ansi6 } });
       } catch { if (this.file === path && this.current(context)) this.fileError = "Cannot preview this file (binary, too large, or unreadable)"; }
@@ -197,6 +199,9 @@ export default class Files extends View {
         .child(div().flex_1().min_w(0).truncate().text_right().text_size(12).text_color(t.dim).child(this.file ?? this.root?.split(/[\\/]/).pop() ?? ""))
         .when(this.text !== null && this.text !== undefined, el => el.child(div().id("files-raw").px(6).py(2).rounded(5).cursor_pointer().text_size(11)
           .text_color(t.muted).hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.raw = !this.raw; cx.notify(); }).child(this.raw ? "Leer" : "Código")))
+        .when(Boolean(this.code) && (this.text == null || this.raw), el => el.child(div().id("files-wrap").px(6).py(2).rounded(5).cursor_pointer().text_size(11)
+          .text_color(shared("my-files.wrap") ? t.foreground : t.muted).when(Boolean(shared("my-files.wrap")), e => e.bg(t.selected)).hover(s => s.bg(t.hover))
+          .on_click((_e, cx) => { this.toggleWrap(); cx.notify(); }).child("Wrap ⌥Z")))
         .when(this.orig != null && (this.text == null || this.raw), el => el.child(div().id("files-save").px(6).py(2).rounded(5).cursor_pointer().text_size(11)
           .text_color(t.muted).hover(s => s.bg(t.hover)).on_click((_e, cx) => { cx.spawn(async cx => { await this.save(); cx.notify(); }); }).child("Guardar ⌘S"))))
       .when(!this.file, el => el.child(v_flex().id("files-tree").flex_1().min_h(0).overflow_y_scrollbar().p(6).children(this.rows("", 0, [], t))
