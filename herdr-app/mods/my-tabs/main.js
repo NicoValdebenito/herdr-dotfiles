@@ -1,6 +1,29 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
+import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, nextCommand, notify, focused } from "herdr";
+
+// Changed locally: `my-tabs.move:<tab>><tab>` (from my-menu) moves a tab's terminals, still running, next to another tab's.
+// terminal.park takes a pane away without ending its terminal, terminal.keep gives it one again beside the focused pane;
+// both apply later ("pending"), so each step waits until panes() shows it.
+async function until(cx, ok) {
+  for (let i = 0; i < 50; i++) { if (ok()) return true; await cx.sleep(100); }
+  return false;
+}
+const paneOf = (terminal) => panes().find((p) => p.terminal === terminal);
+async function moveTab(src, dst, cx) {
+  const terms = panes().filter((p) => p.tab === src && p.terminal).map((p) => p.terminal);
+  if (!terms.length || src === dst) return;
+  for (const terminal of terms) run("terminal.park", { terminal });
+  if (!await until(cx, () => terms.every((t) => !paneOf(t)))) return notify({ title: "No se pudo mover la pestaña", level: "error" });
+  const space = spaces().find((sp) => sp.tabs.some((c) => c.id === dst));
+  if (space && !space.active) run("space.select", { id: space.id });
+  run("tab.select", { id: dst });
+  await until(cx, () => focused()?.tab === dst);
+  for (const terminal of terms) {
+    run("terminal.keep", { terminal, place: "right" });
+    if (!await until(cx, () => paneOf(terminal)?.tab === dst)) return notify({ title: "No se pudo mover la pestaña", body: `La terminal ${terminal} sigue corriendo sin pestaña; búscala en Agents o con hc ls.`, level: "error" });
+  }
+}
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -28,7 +51,8 @@ function label(tab, lead) {
 }
 
 export default class Tabs extends View {
-  init() {
+  init(_props, cx) {
+    cx.spawn(async (cx) => { for (;;) { const c = await nextCommand(); if (c.startsWith("move:")) { const [src, dst] = c.slice(5).split(">"); await moveTab(src, dst, cx); } } });
     this.pressed = null;
     this.scroll = ScrollHandle.new();
     try { this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}"); } catch { this.panels = {}; }
@@ -116,7 +140,7 @@ export default class Tabs extends View {
           if (from !== null && from !== i) run("tab.move", { id: shown[from].id, index: space.tabs.findIndex(x => x.id === c.id) + 1 });
           else run("tab.select", { id: c.id });
         })
-        .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "my-menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
+        .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "my-menu", kind: "popup", width: 260, height: Math.min(520, 30 + (5 + space.tabs.length - 1) * 31), props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
         .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).text_color(t.muted) : image(program.icon).size(14)))
         .child(div().max_w(170).truncate().child(c.zoomed ? `${name} Z` : name))
         .when(c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))

@@ -26,7 +26,9 @@ function tabSplits(tg) {
   const ps = panes().filter((p) => p.tab === tg.id), pane = (ps.find((p) => p.focused) ?? ps[0])?.pane;
   if (!pane) return [];
   const show = ["tab.select", { id: tg.id }];
-  return [["Split right", "pane.split", { direction: "right", pane }, show], ["Split down", "pane.split", { direction: "down", pane }, show]];
+  const others = (spaces().find((s) => s.id === tg.space)?.tabs ?? []).filter((c) => c.id !== tg.id);
+  return [["Split right", "pane.split", { direction: "right", pane }, show], ["Split down", "pane.split", { direction: "down", pane }, show],
+    ...others.map((c) => [`Move next to “${c.name}”`, `my-tabs.move:${tg.id}>${c.id}`, {}])];
 }
 
 function items(p, git) {
