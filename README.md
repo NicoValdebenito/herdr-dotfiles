@@ -16,7 +16,7 @@ The repo mirrors Herdr's config folder in `herdr-app/` and the skills store in `
 
 1. **Layouts:** copy `herdr-app/layouts/*` into the config folder's `layouts/`. Never overwrite: if a name is taken, ask first.
 2. **Mods:** copy each folder in `herdr-app/mods/` into `mods/`. Same rule on names. Run `herdr-app check` on each one.
-3. **Keys:** `herdr-app/keys-merge.json` holds only layout and mod sections. Merge them into the person's `keys.json`. Do NOT copy the macOS `global`/`terminal` keys (they are not in this file on purpose). Ask before replacing a key they already use. On Windows/Linux, `cmd-*` keys may not fire: `mod:my-files` saves with `cmd-s`; add a `ctrl-s` alternative there.
+3. **Keys:** `herdr-app/keys-merge.json` holds only layout and mod sections. Merge them into the person's `keys.json`. Do NOT copy the macOS `global`/`terminal` keys (they are not in this file on purpose). Ask before replacing a key they already use. On Windows/Linux, `cmd-*` keys may not fire: `mod:my-files` already has `ctrl-s` to save.
 4. **Settings:** `herdr-app/settings.json` is small (zoom, sounds, font options). Merge only if the person wants it.
 5. **SkillsGate** (`skillsgate` mod and the `skillsgate-toggle` / `skillsgate-panel` nodes in `my-main`) needs a POSIX `sh`, so it does not support Windows. On Windows, skip the mod and remove those two nodes from the copied layout, keeping every other node.
 6. **Skills:** copy each folder in `agents/skills/` into `~/.agents/skills/` (skip names that already exist) and `agents/.skill-lock.json` to `~/.agents/.skill-lock.json` if none exists. To make a coding tool use them, link or copy them into its skills folder (Claude Code: `~/.claude/skills`).
