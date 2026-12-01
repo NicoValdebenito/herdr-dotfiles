@@ -61,5 +61,8 @@
     "ctrl-alt-shift-x": "overlay.close",
     "cmd-shift-w": "overlay.close",
     "ctrl-alt-x": "overlay.close"
+  },
+  "mod:my-changes": {
+    "alt-z": "my-changes.wrap"
   }
 }
