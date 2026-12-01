@@ -90,7 +90,7 @@
               "id": "tabs",
               "type": "block",
               "content": {
-                "mod": "tabs"
+                "mod": "my-tabs"
               },
               "window_drag": true,
               "size": {
@@ -240,5 +240,6 @@
       "edge": "bottom",
       "align": "end"
     }
-  ]
+  ],
+  "terminal_menu": "my-menu"
 }
