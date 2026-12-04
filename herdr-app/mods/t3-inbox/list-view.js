@@ -185,7 +185,29 @@ export function inboxList(view, t, model, drag, draw, cx) {
   if (dragging && others(out).length === 0 && !(out.length > 0 && !plan)) {
     add(plan?.gap === "head-active" ? gap("head-active") : placeholder("active", "Active"));
   }
-  addLane("active", out, card, CARD_GAP, add);
+  // Changed locally: a folder's header rides on its first card's row (row-model.js groups); folded, the header is the whole row.
+  const folder = (a, gone) => {
+    const g = model.groups?.get(a.address), inner = (el) => div().pl(12).child(el);
+    if (!g) return grouped.has(a.space) ? inner(card(a, gone)) : card(a, gone);
+    const name = sp.find((s) => s.id === g.space)?.name ?? "", id = `folder-${g.space}`;
+    const header = h_flex().id(id).h(28).px(8).gap(8).flex_none().items_center().rounded(6).cursor_pointer().text_size(12).font_medium()
+      .text_color(view.hot === id ? t.foreground : t.dim).hover((s) => s.bg(t.hover))
+      .on_hover((on, cx) => { view.hot = on ? id : view.hot === id ? null : view.hot; cx.notify(); })
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        g.folded ? view.folded.delete(g.space) : view.folded.add(g.space);
+        localStorage.setItem("folded", JSON.stringify([...view.folded]));
+        cx.notify();
+      })
+      .child(svg(`mods/t3-inbox/icons/chevron-${g.folded ? "right" : "down"}.svg`).size(12).flex_none())
+      .child(projectMark("mods/t3-inbox", sp.find((s) => s.id === g.space) ?? { name }, 16, t, model.ps))
+      .child(div().flex_1().min_w(0).truncate().child(name))
+      .child(div().font_normal().child(String(g.count)));
+    return g.folded ? v_flex().child(header) : v_flex().gap(4).child(header).child(inner(card(a, gone)));
+  };
+  const grouped = new Set([...(model.groups?.values() ?? [])].map((g) => g.space));
+  addLane("active", out, folder, CARD_GAP, add);
   // Only a list with nothing in it says so; Active alone being empty stays blank.
   if (list.length === 0) {
     const filtered = scoped.length > 0 && every.length > 0;

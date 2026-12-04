@@ -60,6 +60,7 @@ export default class Inbox extends View {
     this.open = localStorage.getItem("settled.open") === "true";
     this.workOpen = localStorage.getItem("working.open") === "true";
     this.napOpen = localStorage.getItem("snoozed.open") === "true";
+    try { this.folded = new Set(JSON.parse(localStorage.getItem("folded") ?? "[]")); } catch { this.folded = new Set(); }
     // The card whose snooze menu is open, and the row its keys are on.
     this.napMenu = null;
     this.napAt = -1;
@@ -345,7 +346,7 @@ export default class Inbox extends View {
     })), all, now, cx);
     const sections = inboxSections(every.map((a) => ({ a, address: a.address, settledAt: settledAt(a), hidden: hidden(a),
       working: working(a), viewing: viewing(a), since: since(a), begun: begun(a), napUntil: napUntil(a), blocked: state(a) === "blocked" })),
-      { scope, pins, workOpen: this.workOpen, napOpen: this.napOpen, open: this.open, limit: this.limit, spaceOrder: new Map(spaces().map((s, i) => [s.id, i])) });
+      { scope, pins, workOpen: this.workOpen, napOpen: this.napOpen, open: this.open, limit: this.limit, spaceOrder: new Map(spaces().map((s, i) => [s.id, i])), folded: this.folded });
     const { pinned, out, work, nap, put, busyRows, napRows, rows, next } = sections;
     // A menu whose card went (snoozed, gone) or now needs the person closes, as T3's.
     if (this.napMenu && ![...pinned, ...out, ...busyRows].some((a) => a.address === this.napMenu && state(a) !== "blocked")) this.napMenu = null;

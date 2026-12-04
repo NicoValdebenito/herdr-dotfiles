@@ -120,13 +120,22 @@ export function inboxFields({ every, all, term, pending, changed, now, inView })
 
 // Plain row facts in; ordered sections, visible pages and the next wake out. No storage, commands or timers.
 /** @returns {any} */
-export function inboxSections(every, { scope, pins, workOpen, napOpen, open, limit, spaceOrder = new Map() }) {
+export function inboxSections(every, { scope, pins, workOpen, napOpen, open, limit, spaceOrder = new Map(), folded = new Set() }) {
   const list = scope.length ? every.filter((x) => scope.includes(x.a.space)) : every;
   const pinned = pins.map((p) => list.find((x) => x.address === p)).filter((x) => x && !x.hidden);
   const rest = list.filter((x) => !pins.includes(x.address));
   // Changed locally: one fixed order, as Herdr's own spaces list (space order, then agent); a running agent keeps its card, no Working shelf.
   const place = (x) => spaceOrder.get(x.a?.space) ?? Infinity;
-  const out = rest.filter((x) => !x.settledAt && !x.hidden).sort((x, y) => place(x) - place(y) || byAddress(x, y));
+  const sorted = rest.filter((x) => !x.settledAt && !x.hidden).sort((x, y) => place(x) - place(y) || byAddress(x, y));
+  // Changed locally: a space with 2+ cards is a folder. Its first card carries the header (groups); folded, only that row stays, header alone.
+  const groups = new Map(), size = new Map();
+  for (const x of sorted) size.set(x.a?.space, (size.get(x.a?.space) ?? 0) + 1);
+  const out = sorted.filter((x, i) => {
+    const space = x.a?.space, n = size.get(space), first = sorted[i - 1]?.a?.space !== space;
+    if (n < 2) return true;
+    if (first) groups.set(x.address, { space, count: n, folded: folded.has(space) });
+    return first || !folded.has(space);
+  });
   const work = [];
   // Soonest back first; pinned ones too: they wake back to their pin.
   const nap = list.filter((x) => x.hidden).sort((x, y) => x.napUntil - y.napUntil || byAddress(x, y));
@@ -137,5 +146,5 @@ export function inboxSections(every, { scope, pins, workOpen, napOpen, open, lim
   const page = open ? put.slice(0, limit) : [];
   const rows = [...page, ...put.filter((x) => x.viewing && !page.includes(x))];
   const next = Math.min(Infinity, ...every.filter((x) => x.hidden).map((x) => x.napUntil));
-  return { next, ...Object.fromEntries(Object.entries({ list, pinned, out, work, nap, put, busyRows, napRows, rows }).map(([key, xs]) => [key, xs.map((x) => x.a)])) };
+  return { next, groups, ...Object.fromEntries(Object.entries({ list, pinned, out, work, nap, put, busyRows, napRows, rows }).map(([key, xs]) => [key, xs.map((x) => x.a)])) };
 }
